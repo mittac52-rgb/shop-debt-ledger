@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Shop Debt Ledger</title>
+  <script src="https://google.com" async defer></script>
+  <style>
+    :root { --bg:#0f172a; --card:rgba(30,41,59,.88); --bdr:rgba(148,163,184,.22); --txt:#f8fafc; --mut:#94a3b8; --acc:#3b82f6; --red:#ef4444; --grn:#10b981; --ov:.65; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; }
+    #bgLayer { position:fixed; inset:0; background-size:cover; background-position:center; z-index:-2; }
+    #bgOverlay { position:fixed; inset:0; background:var(--bg); opacity:var(--ov); z-index:-1; pointer-events:none; }
+    header { position:sticky; top:0; z-index:30; display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--card); backdrop-filter:blur(12px); border-bottom:1px solid var(--bdr); }
+    header h1 { margin:0; font-size:1.15rem; }
+    .icon-btn { background:transparent; border:1px solid var(--bdr); color:var(--txt); border-radius:10px; padding:8px 12px; font-size:1.1rem; cursor:pointer; }
+    main { padding:14px 14px 96px; max-width:540px; margin:0 auto; }
+    .card { background:var(--card); backdrop-filter:blur(10px); border:1px solid var(--bdr); border-radius:16px; padding:16px; margin-bottom:12px; }
+    .dash-card { display:flex; align-items:center; justify-content:space-between; padding:18px; cursor:pointer; }
+    .dash-title { font-size:1.1rem; font-weight:700; }
+    .dash-sub { font-size:.82rem; color:var(--mut); margin-top:4px; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; width:100%; padding:12px 14px; border:none; border-radius:12px; font-size:.95rem; font-weight:600; cursor:pointer; color:#fff; background:var(--acc); }
+    .btn-red { background:var(--red); }
+    .btn-grn { background:var(--grn); }
+    .btn-out { background:transparent; border:1px solid var(--bdr); color:var(--txt); }
+    .btn-sm { padding:7px 11px; font-size:.82rem; width:auto; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .badge { display:inline-block; padding:3px 8px; border-radius:999px; font-size:.7rem; font-weight:600; background:rgba(148,163,184,.2); margin-right:4px; }
+    .debt-txt { color:#f87171; font-weight:700; font-size:1.05rem; }
+    .paid-txt { color:#34d399; font-weight:700; font-size:1.05rem; }
+    input, select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--bdr); background:rgba(15,23,42,.55); color:var(--txt); font-size:.95rem; margin:6px 0 12px; }
+    input[type="color"] { height:42px; padding:3px; }
+    label { font-size:.84rem; font-weight:600; display:block; }
+    #drawerBg { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:40; display:none; }
+    #drawer { position:fixed; top:0; right:-275px; width:260px; height:100%; background:var(--bg); border-left:1px solid var(--bdr); z-index:50; padding:18px 14px; transition:right .2s; display:flex; flex-direction:column; gap:6px; }
+    #drawer.open { right:0; }
+    .nav-btn { text-align:left; padding:12px 14px; border-radius:12px; border:none; background:transparent; color:var(--txt); font-size:.98rem; font-weight:600; cursor:pointer; }
+    #bottomBar { position:fixed; bottom:0; left:0; right:0; z-index:35; background:var(--card); backdrop-filter:blur(14px); border-top:1px solid var(--bdr); padding:10px 12px; display:flex; gap:8px; }
+    #searchInput { width:82%; margin:0; border-radius:999px; }
+    #aiPillBtn { width:18%; border-radius:999px; padding:10px; font-size:1.2rem; background:linear-gradient(135deg,#2563eb,#7c3aed); }
+    #aiPillBtn.listening { background:linear-gradient(135deg,#dc2626,#ea580c); }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:60; display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal-bg.show { display:flex; }
+    .modal-box { width:100%; max-width:440px; max-height:88vh; overflow-y:auto; background:var(--bg); border:1px solid var(--bdr); border-radius:18px; padding:18px; }
+    .thumb { width:46px; height:46px; border-radius:10px; object-fit:cover; border:1px solid var(--bdr); cursor:pointer; }
+    .avatar-ph { width:46px; height:46px; border-radius:10px; border:1px solid var(--bdr); display:flex; align-items:center; justify-content:center; }
+    video { width:100%; border-radius:12px; background:#000; }
+    .sky-bar { position:fixed; bottom:72px; left:12px; right:12px; max-width:516px; margin:0 auto; z-index:45; background:var(--bg); border:1px solid var(--acc); border-radius:14px; padding:12px 14px; display:none; }
+  </style>
+</head>
+<body>
+  <div id="bgLayer"></div>
+  <div id="bgOverlay"></div>
+
+  <header>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button id="backBtn" class="icon-btn" style="display:none;">←</button>
+      <h1 id="appTitle">Shop Debt Ledger</h1>
+    </div>
+    <button id="menuBtn" class="icon-btn">☰</button>
+  </header>
+
+  <div id="drawerBg"></div>
+  <aside id="drawer">
+    <div class="row" style="margin-bottom:8px;">
+      <strong id="menuHdr">Menu</strong>
+      <button id="closeDrawerBtn" class="icon-btn">✕</button>
+    </div>
+    <button id="navHome" class="nav-btn"></button>
+    <button id="navDebt" class="nav-btn"></button>
+    <button id="navEveryone" class="nav-btn"></button>
+    <button id="navRates" class="nav-btn"></button>
+    <button id="navOos" class="nav-btn"></button>
+    <button id="navHistory" class="nav-btn"></button>
+    <button id="navSettings" class="nav-btn"></button>
+  </aside>
+
+  <main id="appMain"></main>
+  <div id="skyBar" class="sky-bar"></div>
+
+  <div id="bottomBar">
+    <input id="searchInput" type="text" />
+    <button id="aiPillBtn" class="btn" aria-label="Voice Assistant">🎙️</button>
+  </div>
+
+  <div id="modalBg" class="modal-bg">
+    <div id="modalBox" class="modal-box"></div>
+  </div>
+
+<script>
+const L = {
+  en: {
+    appTitle:"Shop Debt Ledger", menu:"Menu", home:"Home", debt:"Debt", everyone:"Everyone Details",
+    rates:"Rates", oos:"Out of Stock", history:"History", settings:"Settings", scanFace:"Scan Face",
+    scanSub:"Identify customer & open debt ledger", debtSub:"Family-wise remaining debt & locked entries",
+    everySub:"Village → Family directory", histSub:"Latest to oldest transactions",
+    searchPh:"Search or type command...", remDebt:"Total Remaining Debt", addDebt:"Add Debt",
+    recPay:"Record Payment", locked:"Locked Entry", noPhoto:"No Photo", amt:"Amount (₹)",
+    noteOpt:"Item Note (Optional)", photoOpt:"Item Photo (Optional)", save:"Save", cancel:"Cancel",
+    confirm:"Confirm", addMem:"Add Member", editMem:"Edit Member", memName:"Member Name",
+    vilName:"Village Name", famName:"Family Name", phoneOpt:"Phone Number (Optional)",
+    capFace:"Capture Face Photo (Optional)", remPhoto:"Remove Face Photo", saveMem:"Save Member",
+    dupAlert:"entries listed with matching details — select profile:", noMatch:"Face not matched in directory.",
+    addItem:"Add Item", itemName:"Item Name", price:"Price (₹)", unitOpt:"Unit (Optional)",
+    editPrice:"Edit Price", confPrice:"Confirm Price Change", confMsg:"Update price from", to:"to",
+    qtyOpt:"Quantity (Optional)", del:"Delete", lang:"App Language", theme:"Base Theme", dark:"Dark",
+    light:"Light", bgCol:"Background Color", bgImg:"Background Image", remBg:"Remove Background Image",
+    bgDim:"Overlay Dimness", txtCol:"Text Color", resetCol:"Reset Colors & Wallpaper",
+    driveTitle:"Google Drive Photo Backup", clientId:"Google OAuth Client ID", connDrive:"Connect Google Drive",
+    driveOk:"Connected to Shop_Ledger_Photos", bkTitle:"Offline Backup & Restore",
+    expJson:"Export Backup (JSON)", impJson:"Restore Backup", flip:"Switch Camera", snap:"Capture"
+  },
+  te: {
+    appTitle:"షాప్ బాకీ ఖాతా", menu:"మెనూ", home:"హోమ్", debt:"బాకీలు", everyone:"అందరి వివరాలు",
+    rates:"ధరలు", oos:"స్టాక్ లేదు", history:"చరిత్ర", settings:"సెట్టింగ్స్", scanFace:"ముఖం స్కాన్",
+    scanSub:"కస్టమర్ ముఖం స్కాన్ చేసి బాకీ చూడండి", debtSub:"కుటుంబాల వారీగా బాకీ వివరాలు",
+    everySub:"గ్రామం → కుటుంబ సభ్యుల జాబితా", histSub:"కొత్త నుండి పాత లావాదేవీలు",
+    searchPh:"గ్రామం, కుటుంబం లేదా ఆదేశం...", remDebt:"మిగిలిన మొత్తం బాకీ", addDebt:"బాకీ రాయి",
+    recPay:"చెల్లింపు నమోదు", locked:"లాక్ చేయబడింది", noPhoto:"ఫోటో లేదు", amt:"మొత్తం (₹)",
+    noteOpt:"వస్తువుల వివరాలు (ఐచ్ఛికం)", photoOpt:"వస్తువుల ఫోటో (ఐచ్ఛికం)", save:"సేవ్ చేయి",
+    cancel:"రద్దు", confirm:"నిర్ధారించు", addMem:"సభ్యుడిని చేర్చు", editMem:"సభ్యుడిని సవరించు",
+    memName:"సభ్యుడి పేరు", vilName:"గ్రామం పేరు", famName:"కుటుంబం పేరు",
+    phoneOpt:"ఫోన్ నంబర్ (ఐచ్ఛికం)", capFace:"ముఖం ఫోటో తీయండి (ఐచ్ఛికం)", remPhoto:"ఫోటో తొలగించు",
+    saveMem:"వివరాలు సేవ్ చేయి", dupAlert:"ఒకే విధమైన ఎంట్రీలు నమోదయ్యాయి — ఎంచుకోండి:",
+    noMatch:"ముఖం జాబితాలో కనుగొనబడలేదు.", addItem:"కొత్త వస్తువు చేర్చు", itemName:"వస్తువు పేరు",
+    price:"ధర (₹)", unitOpt:"యూనిట్ (ఐచ్ఛికం)", editPrice:"ధర మార్చు", confPrice:"ధర మార్పు నిర్ధారణ",
+    confMsg:"ధరను మార్చడానికి నిర్ధారించండి:", to:"నుండి", qtyOpt:"పరిమాణం (ఐచ్ఛికం)", del:"తొలగించు",
+    lang:"యాప్ భాష", theme:"థీమ్ మోడ్", dark:"డార్క్", light:"లైట్", bgCol:"నేపథ్య రంగు",
+    bgImg:"నేపథ్య చిత్రం", remBg:"నేపథ్య చిత్రం తొలగించు", bgDim:"చిత్రం చీకటి స్థాయి",
+    txtCol:"అక్షరాల రంగు", resetCol:"డిఫాల్ట్ రంగులకు మార్చు", driveTitle:"గూగుల్ డ్రైవ్ ఫోటో బ్యాకప్",
+    clientId:"Google OAuth Client ID", connDrive:"గూగుల్ డ్రైవ్ కనెక్ట్ చేయి",
+    driveOk:"Shop_Ledger_Photos కనెక్ట్ అయింది", bkTitle:"ఆఫ్‌లైన్ బ్యాకప్ & రీస్టోర్",
+    expJson:"బ్యాకప్ డౌన్‌లోడ్ (JSON)", impJson:"బ్యాకప్ రీస్టోర్", flip:"కెమెరా మార్చు", snap:"ఫోటో తీయి"
+  }
+};
+const state = {
+  view:"home", famId:null, q:"",
+  settings:{ lang:"en", theme:"dark", bgColor:"", bgImage:"", ov:0.65, textColor:"", clientId:"" },
+  families:[], members:[], txs:[], rates:[], oos:[]
+};
+let db = null, driveToken = null, driveFolder = null, stream = null, facing = "user", rec = null;
+
+const t = k => (L[state.settings.lang] && L[state.settings.lang][k]) || L.en[k] || k;
+
+function el(tag, attrs, kids) {
+  const n = document.createElement(tag);
+  if (attrs) Object.keys(attrs).forEach(k => {
+    if (k === "class") n.className = attrs[k];
+    else if (k === "style") n.style.cssText = attrs[k];
+    else if (k.startsWith("on")) n[k] = attrs[k];
+    else n.setAttribute(k, attrs[k]);
+  });
+  if (kids != null) (Array.isArray(kids) ? kids : [kids]).forEach(c => {
+    if (c != null) n.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+  });
+  return n;
+}
+
+function initDB() {
+  return new Promise(res => {
+    const r = indexedDB.open("ShopLedgerDB", 1);
+    r.onupgradeneeded = e => e.target.result.createObjectStore("kv", { keyPath:"key" });
+    r.onsuccess = e => {
+      db = e.target.result;
+      const g = db.transaction("kv", "readonly").objectStore("kv").get("data");
+      g.onsuccess = () => {
+        if (g.result) Object.assign(state, g.result.val);
+        else {
+          state.families = [{ id:"f1", name:"Raju Family", village:"Nanakramguda" }];
+          state.members = [{ id:"m1", famId:"f1", name:"Raju", phone:"", photo:"", sig:"", driveId:"" }];
+          state.txs = [{ id:"t1", famId:"f1", type:"debt", amt:450, note:"Rice & Oil", photo:"", driveId:"", ts:new Date().toISOString() }];
+          state.rates = [{ id:"r1", name:"Sona Masoori Rice", price:58, unit:"kg" }];
+          state.oos = [{ id:"o1", name:"Toor Dal", qty:"2 bags" }];
+          save();
+        }
+        applyTheme(); res();
+      };
+    };
+  });
+}
+
+function save() {
+  if (db) db.transaction("kv", "readwrite").objectStore("kv").put({ key:"data", val:{ settings:state.settings, families:state.families, members:state.members, txs:state.txs, rates:state.rates, oos:state.oos } });
+}
+function applyTheme() {
+  const r = document.documentElement, dk = state.settings.theme === "dark";
+  r.style.setProperty("--bg", state.settings.bgColor || (dk ? "#0f172a" : "#f1f5f9"));
+  r.style.setProperty("--card", dk ? "rgba(30,41,59,.88)" : "rgba(255,255,255,.92)");
+  r.style.setProperty("--txt", state.settings.textColor || (dk ? "#f8fafc" : "#0f172a"));
+  r.style.setProperty("--mut", dk ? "#94a3b8" : "#475569");
+  r.style.setProperty("--bdr", dk ? "rgba(148,163,184,.22)" : "rgba(15,23,42,.15)");
+  r.style.setProperty("--ov", state.settings.bgImage ? state.settings.ov : 0);
+  document.getElementById("bgLayer").style.backgroundImage = state.settings.bgImage ? "url(" + state.settings.bgImage + ")" : "none";
+}
+
+function toggleDrawer(o) { document.getElementById("drawer").classList.toggle("open", o); document.getElementById("drawerBg").style.display = o ? "block" : "none"; }
+function navigate(v, fid) { state.view = v; if (fid) state.famId = fid; toggleDrawer(false); render(); }
+const balOf = fid => state.txs.filter(x => x.famId === fid).reduce((s, x) => s + (x.type === "debt" ? +x.amt : -x.amt), 0);
+
+function render() {
+  document.getElementById("appTitle").textContent = t("appTitle");
+  document.getElementById("menuHdr").textContent = t("menu");
+  document.getElementById("searchInput").placeholder = t("searchPh");
+  const nh = document.getElementById("navHome");
+  nh.style.display = state.view === "home" ? "none" : "block";
+  nh.textContent = "🏠 " + t("home");
+  document.getElementById("navDebt").textContent = "📒 " + t("debt");
+  document.getElementById("navEveryone").textContent = "👥 " + t("everyone");
+  document.getElementById("navRates").textContent = "🏷️ " + t("rates");
+  document.getElementById("navOos").textContent = "📦 " + t("oos");
+  document.getElementById("navHistory").textContent = "🕒 " + t("history");
+  document.getElementById("navSettings").textContent = "⚙️ " + t("settings");
+  document.getElementById("backBtn").style.display = state.view === "home" ? "none" : "inline-block";
+
+  const m = document.getElementById("appMain");
+  m.innerHTML = "";
+  if (state.view === "home") renderHome(m);
+  else if (state.view === "debt") renderDebt(m);
+  else if (state.view === "fam") renderFam(m);
+  else if (state.view === "everyone") renderEveryone(m);
+  else if (state.view === "rates") renderRates(m);
+  else if (state.view === "oos") renderOos(m);
+  else if (state.view === "history") renderHistory(m);
+  else if (state.view === "settings") renderSettings(m);
+}
+function renderHome(m) {
+  const tot = state.families.reduce((s, f) => s + balOf(f.id), 0);
+  m.appendChild(el("div", { class:"card", style:"text-align:center;padding:20px;" }, [
+    el("button", { class:"btn", style:"padding:15px;font-size:1.05rem;", onclick:openScan }, "📷 " + t("scanFace")),
+    el("div", { class:"dash-sub", style:"margin-top:8px;" }, t("scanSub"))
+  ]));
+  m.appendChild(el("div", { class:"card dash-card", onclick:() => navigate("debt") }, [
+    el("div", null, [el("div", { class:"dash-title" }, "📒 " + t("debt")), el("div", { class:"dash-sub" }, t("debtSub"))]),
+    el("div", { class:"debt-txt" }, "₹" + tot.toLocaleString("en-IN"))
+  ]));
+  m.appendChild(el("div", { class:"card dash-card", onclick:() => navigate("everyone") }, [
+    el("div", null, [el("div", { class:"dash-title" }, "👥 " + t("everyone")), el("div", { class:"dash-sub" }, t("everySub"))]),
+    el("strong", null, state.members.length)
+  ]));
+  m.appendChild(el("div", { class:"card dash-card", onclick:() => navigate("history") }, [
+    el("div", null, [el("div", { class:"dash-title" }, "🕒 " + t("history")), el("div", { class:"dash-sub" }, t("histSub"))]),
+    el("strong", null, state.txs.length)
+  ]));
+}
+
+function renderDebt(m) {
+  m.appendChild(el("h2", { style:"margin:4px 0 12px;font-size:1.1rem;" }, "📒 " + t("debt")));
+  const q = state.q.trim().toLowerCase();
+  state.families.filter(f => !q || f.name.toLowerCase().includes(q) || f.village.toLowerCase().includes(q) || state.members.some(x => x.famId === f.id && x.name.toLowerCase().includes(q)))
+    .forEach(f => m.appendChild(el("div", { class:"card dash-card", onclick:() => navigate("fam", f.id) }, [
+      el("div", null, [el("strong", null, f.name), el("div", { class:"dash-sub" }, "📍 " + f.village)]),
+      el("div", { class:"debt-txt" }, "₹" + balOf(f.id).toLocaleString("en-IN"))
+    ])));
+}
+
+function renderFam(m) {
+  const f = state.families.find(x => x.id === state.famId); if (!f) return navigate("debt");
+  m.appendChild(el("div", { class:"card" }, [
+    el("div", { class:"row" }, [
+      el("div", null, [el("strong", { style:"font-size:1.1rem;" }, f.name), el("div", { class:"dash-sub" }, "📍 " + f.village)]),
+      el("div", { style:"text-align:right;" }, [el("div", { class:"dash-sub" }, t("remDebt")), el("div", { class:"debt-txt", style:"font-size:1.2rem;" }, "₹" + balOf(f.id).toLocaleString("en-IN"))])
+    ]),
+    el("div", { class:"grid2", style:"margin-top:12px;" }, [
+      el("button", { class:"btn btn-red", onclick:() => openTx(f.id, "debt") }, "+ " + t("addDebt")),
+      el("button", { class:"btn btn-grn", onclick:() => openTx(f.id, "pay") }, "✓ " + t("recPay"))
+    ])
+  ]));
+  state.txs.filter(x => x.famId === f.id).sort((a,b) => new Date(b.ts) - new Date(a.ts)).forEach(x => {
+    m.appendChild(el("div", { class:"card", style:"padding:12px;" }, [
+      el("div", { class:"row" }, [
+        el("div", null, [el("span", { class:"badge" }, x.type === "debt" ? t("debt") : t("recPay")), el("span", { class:"badge" }, "🔒 " + t("locked")), el("div", { class:"dash-sub" }, new Date(x.ts).toLocaleString()), x.note ? el("div", { style:"font-size:.85rem;margin-top:4px;" }, x.note) : null]),
+        el("div", { style:"display:flex;align-items:center;gap:8px;" }, [
+          x.photo ? el("img", { src:x.photo, class:"thumb", onclick:() => viewImg(x.photo) }) : el("span", { class:"badge" }, t("noPhoto")),
+          el("div", { class:x.type === "debt" ? "debt-txt" : "paid-txt" }, (x.type === "debt" ? "+" : "-") + "₹" + (+x.amt).toLocaleString("en-IN"))
+        ])
+      ])
+    ]));
+  });
+}
+
+function renderEveryone(m) {
+  m.appendChild(el("div", { class:"row", style:"margin-bottom:12px;" }, [el("h2", { style:"margin:0;font-size:1.1rem;" }, "👥 " + t("everyone")), el("button", { class:"btn btn-sm", onclick:() => openMem() }, "+ " + t("addMem"))]));
+  [...new Set(state.families.map(f => f.village.toLowerCase()))].forEach(vk => {
+    const gf = state.families.filter(f => f.village.toLowerCase() === vk);
+    const card = el("div", { class:"card" }, [el("strong", null, "📍 " + gf[0].village)]);
+    gf.forEach(f => {
+      const fb = el("div", { style:"border-top:1px solid var(--bdr);padding-top:8px;margin-top:8px;" }, [el("div", { class:"row" }, [el("strong", null, f.name), el("span", { class:"debt-txt" }, "₹" + balOf(f.id))])]);
+      state.members.filter(x => x.famId === f.id).forEach(x => fb.appendChild(el("div", { class:"row", style:"padding:6px 0;" }, [
+        el("div", { style:"display:flex;align-items:center;gap:8px;" }, [
+          x.photo ? el("img", { src:x.photo, class:"thumb", onclick:() => viewImg(x.photo) }) : el("div", { class:"avatar-ph" }, "👤"),
+          el("div", null, [el("div", null, x.name), x.phone ? el("div", { class:"dash-sub" }, x.phone) : null])
+        ]),
+        el("button", { class:"btn btn-out btn-sm", onclick:() => openMem(x.id) }, t("editMem"))
+      ])));
+      card.appendChild(fb);
+    });
+    m.appendChild(card);
+  });
+}
+function renderRates(m) {
+  m.appendChild(el("div", { class:"row", style:"margin-bottom:12px;" }, [el("h2", { style:"margin:0;font-size:1.1rem;" }, "🏷️ " + t("rates")), el("button", { class:"btn btn-sm", onclick:openAddRate }, "+ " + t("addItem"))]));
+  state.rates.forEach(r => m.appendChild(el("div", { class:"card row" }, [el("div", null, [el("strong", null, r.name), el("div", { class:"dash-sub" }, "₹" + r.price + (r.unit ? " / " + r.unit : ""))]), el("button", { class:"btn btn-out btn-sm", onclick:() => openEditRate(r.id) }, t("editPrice"))])));
+}
+
+function renderOos(m) {
+  m.appendChild(el("div", { class:"row", style:"margin-bottom:12px;" }, [el("h2", { style:"margin:0;font-size:1.1rem;" }, "📦 " + t("oos")), el("button", { class:"btn btn-sm", onclick:openAddOos }, "+ " + t("addItem"))]));
+  state.oos.forEach(o => m.appendChild(el("div", { class:"card row" }, [el("div", null, [el("strong", null, o.name), o.qty ? el("div", { class:"dash-sub" }, o.qty) : null]), el("button", { class:"btn btn-red btn-sm", onclick:() => delOos(o.id) }, t("del"))])));
+}
+
+function renderHistory(m) {
+  m.appendChild(el("h2", { style:"margin:4px 0 12px;font-size:1.1rem;" }, "🕒 " + t("history")));
+  state.txs.slice().sort((a,b) => new Date(b.ts) - new Date(a.ts)).forEach(x => {
+    const f = state.families.find(y => y.id === x.famId) || { name:"", village:"" };
+    m.appendChild(el("div", { class:"card", style:"padding:12px;" }, [el("div", { class:"row" }, [
+      el("div", null, [el("div", null, [el("strong", null, f.name), el("span", { class:"dash-sub" }, " (" + f.village + ")")]), el("div", { class:"dash-sub" }, new Date(x.ts).toLocaleString()), x.note ? el("div", { style:"font-size:.85rem;margin-top:4px;" }, x.note) : null]),
+      el("div", { style:"display:flex;align-items:center;gap:8px;" }, [x.photo ? el("img", { src:x.photo, class:"thumb", onclick:() => viewImg(x.photo) }) : null, el("div", { class:x.type === "debt" ? "debt-txt" : "paid-txt" }, (x.type === "debt" ? "+" : "-") + "₹" + (+x.amt).toLocaleString("en-IN"))])
+    ])]));
+  });
+}
+
+function renderSettings(m) {
+  m.appendChild(el("h2", { style:"margin:4px 0 12px;font-size:1.1rem;" }, "⚙️ " + t("settings")));
+  const sel = el("select", { onchange:e => setOpt("lang", e.target.value) }, [el("option", { value:"en" }, "English"), el("option", { value:"te" }, "తెలుగు (Telugu)")]);
+  sel.value = state.settings.lang;
+  const ac = el("div", { class:"card" }, [
+    el("label", null, t("lang")), sel,
+    el("label", null, t("theme")), el("div", { class:"grid2", style:"margin:6px 0 12px;" }, [
+      el("button", { class:"btn " + (state.settings.theme==="dark"?"":"btn-out"), onclick:() => setOpt("theme","dark") }, "🌙 " + t("dark")),
+      el("button", { class:"btn " + (state.settings.theme==="light"?"":"btn-out"), onclick:() => setOpt("theme","light") }, "☀️ " + t("light"))
+    ]),
+    el("label", null, t("bgCol")), el("input", { type:"color", value:state.settings.bgColor||"#0f172a", onchange:e => setOpt("bgColor",e.target.value) }),
+    el("label", null, t("txtCol")), el("input", { type:"color", value:state.settings.textColor||"#f8fafc", onchange:e => setOpt("textColor",e.target.value) }),
+    el("label", null, t("bgImg")), el("input", { type:"file", accept:"image/*", onchange:uploadBg })
+  ]);
+  if (state.settings.bgImage) {
+    ac.appendChild(el("label", null, t("bgDim") + ": " + Math.round(state.settings.ov*100) + "%"));
+    ac.appendChild(el("input", { type:"range", min:"0", max:"0.9", step:"0.05", value:state.settings.ov, oninput:e => setOpt("ov",+e.target.value) }));
+    ac.appendChild(el("button", { class:"btn btn-red btn-sm", style:"margin-bottom:10px;", onclick:() => setOpt("bgImage","") }, t("remBg")));
+  }
+  ac.appendChild(el("button", { class:"btn btn-out btn-sm", onclick:resetTheme }, t("resetCol")));
+  m.appendChild(ac);
+  m.appendChild(el("div", { class:"card" }, [el("label", null, t("driveTitle")), el("input", { type:"text", placeholder:t("clientId"), value:state.settings.clientId, onchange:e => setOpt("clientId",e.target.value.trim()) }), el("button", { class:"btn", onclick:connectDrive }, driveToken ? "✅ " + t("driveOk") : "☁️ " + t("connDrive"))]));
+  const imp = el("input", { type:"file", accept:".json", style:"display:none;", onchange:importJson });
+  m.appendChild(el("div", { class:"card" }, [el("label", null, t("bkTitle")), el("div", { class:"grid2", style:"margin-top:8px;" }, [el("button", { class:"btn btn-out", onclick:exportJson }, "⬇️ " + t("expJson")), el("label", { class:"btn btn-out", style:"margin:0;cursor:pointer;" }, ["⬆️ " + t("impJson"), imp])])]));
+}
+function setOpt(k, v) { state.settings[k] = v; save(); applyTheme(); render(); }
+function resetTheme() { Object.assign(state.settings, { bgColor:"", textColor:"", bgImage:"", ov:0.65 }); save(); applyTheme(); render(); }
+async function uploadBg(e) { if (e.target.files[0]) setOpt("bgImage", await compress(e.target.files[0], 1080, 0.72)); }
+
+function openTx(famId, type) {
+  let photo = "";
+  const aIn = el("input", { type:"number" }), nIn = el("input", { type:"text" }), fIn = el("input", { type:"file", accept:"image/*", capture:"environment" });
+  fIn.onchange = async e => { if (e.target.files[0]) photo = await compress(e.target.files[0], 720, 0.7); };
+  showModal([el("h3", { style:"margin-top:0;" }, type==="debt"?t("addDebt"):t("recPay")), el("label", null, t("amt")), aIn, el("label", null, t("noteOpt")), nIn, el("label", null, t("photoOpt")), fIn,
+    el("div", { class:"grid2" }, [el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel")), el("button", { class:"btn", onclick:async () => {
+      const amt = parseFloat(aIn.value); if (!amt || amt <= 0) return;
+      const driveId = (photo && driveToken) ? await driveUpload(photo, "tx_" + Date.now() + ".jpg") : "";
+      state.txs.push({ id:"t_"+Date.now(), famId, type, amt, note:nIn.value.trim(), photo, driveId, ts:new Date().toISOString() });
+      save(); closeModal(); render();
+    } }, t("save"))])]);
+}
+
+function openMem(mid, prePhoto) {
+  const ex = mid ? state.members.find(x => x.id === mid) : null, fam = ex ? state.families.find(x => x.id === ex.famId) : null;
+  let photo = ex ? ex.photo : (prePhoto || "");
+  const nIn = el("input", { value:ex?ex.name:"" }), vIn = el("input", { value:fam?fam.village:"" }), fIn = el("input", { value:fam?fam.name:"" }), pIn = el("input", { value:ex?ex.phone:"" });
+  const file = el("input", { type:"file", accept:"image/*", capture:"user" });
+  file.onchange = async e => { if (e.target.files[0]) photo = await compress(e.target.files[0], 480, 0.75); };
+  const nodes = [el("h3", { style:"margin-top:0;" }, ex?t("editMem"):t("addMem")), el("label", null, t("memName")), nIn, el("label", null, t("vilName")), vIn, el("label", null, t("famName")), fIn, el("label", null, t("phoneOpt")), pIn, el("label", null, t("capFace")), file];
+  if (photo) nodes.push(el("div", { style:"margin-bottom:10px;" }, [el("img", { src:photo, class:"thumb" }), el("button", { class:"btn btn-red btn-sm", style:"margin-left:8px;", onclick:async () => {
+    if (ex && ex.driveId && driveToken) await driveDelete(ex.driveId);
+    if (ex) { ex.photo = ""; ex.sig = ""; ex.driveId = ""; save(); }
+    closeModal(); render();
+  } }, t("remPhoto"))]));
+  nodes.push(el("div", { class:"grid2" }, [el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel")), el("button", { class:"btn", onclick:async () => {
+    const name = nIn.value.trim(), village = vIn.value.trim(), fname = fIn.value.trim(), phone = pIn.value.trim(); if (!name || !village || !fname) return;
+    let tf = state.families.find(f => f.name.toLowerCase() === fname.toLowerCase() && f.village.toLowerCase() === village.toLowerCase());
+    if (!tf) { tf = { id:"f_"+Date.now(), name:fname, village }; state.families.push(tf); }
+    const sig = photo ? await imgSig(photo) : "", driveId = (photo && driveToken && (!ex || photo !== ex.photo)) ? await driveUpload(photo, "face_" + Date.now() + ".jpg") : (ex ? ex.driveId : "");
+    if (ex) Object.assign(ex, { name, famId:tf.id, phone, photo, sig, driveId });
+    else state.members.push({ id:"m_"+Date.now(), famId:tf.id, name, phone, photo, sig, driveId });
+    save(); closeModal(); render();
+  } }, t("saveMem"))]));
+  showModal(nodes);
+}
+
+function openScan() {
+  const vid = el("video", { id:"vid", autoplay:"true", playsinline:"true", muted:"true" });
+  showModal([el("h3", { style:"margin-top:0;" }, "📷 " + t("scanFace")), vid, el("div", { class:"grid2", style:"margin:10px 0;" }, [
+    el("button", { class:"btn btn-out", onclick:() => { facing = facing==="user"?"environment":"user"; startCam(); } }, "🔄 " + t("flip")),
+    el("button", { class:"btn", onclick:snapFace }, "📸 " + t("snap"))
+  ]), el("input", { type:"file", accept:"image/*", onchange:upScan }), el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel"))]);
+  startCam();
+}
+async function startCam() { stopCam(); try { stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:facing } }); document.getElementById("vid").srcObject = stream; } catch(e){} }
+function stopCam() { if (stream) { stream.getTracks().forEach(x => x.stop()); stream = null; } }
+function snapFace() { const v = document.getElementById("vid"), c = document.createElement("canvas"); c.width = 320; c.height = 320; c.getContext("2d").drawImage(v,0,0,320,320); stopCam(); matchFace(c.toDataURL("image/jpeg",0.8)); }
+async function upScan(e) { if (e.target.files[0]) { stopCam(); matchFace(await compress(e.target.files[0], 320, 0.8)); } }
+async function matchFace(url) {
+  const sig = await imgSig(url), hits = state.members.filter(m => m.sig && simSig(sig, m.sig) > 0.78);
+  if (hits.length >= 2) {
+    const list = [el("h3", { style:"margin-top:0;" }, "⚠️ " + hits.length + " " + t("dupAlert"))];
+    hits.forEach(m => { const f = state.families.find(x => x.id === m.famId); list.push(el("div", { class:"card dash-card", onclick:() => showMatch(m.id) }, [el("div", null, [el("strong", null, m.name), el("div", { class:"dash-sub" }, f.name + " • " + f.village)]), el("span", { class:"debt-txt" }, "₹" + balOf(f.id))])); });
+    list.push(el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel"))); showModal(list);
+  } else if (hits.length === 1) showMatch(hits[0].id);
+  else showModal([el("h3", { style:"margin-top:0;" }, t("noMatch")), el("img", { src:url, class:"thumb", style:"width:90px;height:90px;margin-bottom:12px;" }), el("button", { class:"btn", onclick:() => openMem(null, url) }, "+ " + t("addMem")), el("button", { class:"btn btn-out", style:"margin-top:8px;", onclick:closeModal }, t("cancel"))]);
+}
+function showMatch(mid) {
+  const m = state.members.find(x => x.id === mid), f = state.families.find(x => x.id === m.famId);
+  showModal([el("div", { style:"text-align:center;" }, [m.photo ? el("img", { src:m.photo, class:"thumb", style:"width:84px;height:84px;border-radius:50%;" }) : null, el("h3", null, m.name), el("div", { class:"dash-sub" }, f.name + " • " + f.village), el("div", { class:"debt-txt", style:"font-size:1.3rem;margin:10px 0;" }, "₹" + balOf(f.id).toLocaleString("en-IN"))]),
+    el("div", { style:"display:grid;gap:8px;" }, [el("button", { class:"btn btn-red", onclick:() => openTx(f.id,"debt") }, "+ " + t("addDebt")), el("button", { class:"btn", onclick:() => { closeModal(); navigate("fam",f.id); toggleVoice(); } }, "🎙️"), el("button", { class:"btn btn-out", onclick:() => { closeModal(); navigate("fam",f.id); } }, "📒 " + t("debt"))])]);
+}
+function setOpt(k, v) { state.settings[k] = v; save(); applyTheme(); render(); }
+function resetTheme() { Object.assign(state.settings, { bgColor:"", textColor:"", bgImage:"", ov:0.65 }); save(); applyTheme(); render(); }
+async function uploadBg(e) { if (e.target.files[0]) setOpt("bgImage", await compress(e.target.files[0], 1080, 0.72)); }
+
+function openTx(famId, type) {
+  let photo = "";
+  const aIn = el("input", { type:"number" }), nIn = el("input", { type:"text" }), fIn = el("input", { type:"file", accept:"image/*", capture:"environment" });
+  fIn.onchange = async e => { if (e.target.files[0]) photo = await compress(e.target.files[0], 720, 0.7); };
+  showModal([el("h3", { style:"margin-top:0;" }, type==="debt"?t("addDebt"):t("recPay")), el("label", null, t("amt")), aIn, el("label", null, t("noteOpt")), nIn, el("label", null, t("photoOpt")), fIn,
+    el("div", { class:"grid2" }, [el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel")), el("button", { class:"btn", onclick:async () => {
+      const amt = parseFloat(aIn.value); if (!amt || amt <= 0) return;
+      const driveId = (photo && driveToken) ? await driveUpload(photo, "tx_" + Date.now() + ".jpg") : "";
+      state.txs.push({ id:"t_"+Date.now(), famId, type, amt, note:nIn.value.trim(), photo, driveId, ts:new Date().toISOString() });
+      save(); closeModal(); render();
+    } }, t("save"))])]);
+}
+
+function openMem(mid, prePhoto) {
+  const ex = mid ? state.members.find(x => x.id === mid) : null, fam = ex ? state.families.find(x => x.id === ex.famId) : null;
+  let photo = ex ? ex.photo : (prePhoto || "");
+  const nIn = el("input", { value:ex?ex.name:"" }), vIn = el("input", { value:fam?fam.village:"" }), fIn = el("input", { value:fam?fam.name:"" }), pIn = el("input", { value:ex?ex.phone:"" });
+  const file = el("input", { type:"file", accept:"image/*", capture:"user" });
+  file.onchange = async e => { if (e.target.files[0]) photo = await compress(e.target.files[0], 480, 0.75); };
+  const nodes = [el("h3", { style:"margin-top:0;" }, ex?t("editMem"):t("addMem")), el("label", null, t("memName")), nIn, el("label", null, t("vilName")), vIn, el("label", null, t("famName")), fIn, el("label", null, t("phoneOpt")), pIn, el("label", null, t("capFace")), file];
+  if (photo) nodes.push(el("div", { style:"margin-bottom:10px;" }, [el("img", { src:photo, class:"thumb" }), el("button", { class:"btn btn-red btn-sm", style:"margin-left:8px;", onclick:async () => {
+    if (ex && ex.driveId && driveToken) await driveDelete(ex.driveId);
+    if (ex) { ex.photo = ""; ex.sig = ""; ex.driveId = ""; save(); }
+    closeModal(); render();
+  } }, t("remPhoto"))]));
+  nodes.push(el("div", { class:"grid2" }, [el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel")), el("button", { class:"btn", onclick:async () => {
+    const name = nIn.value.trim(), village = vIn.value.trim(), fname = fIn.value.trim(), phone = pIn.value.trim(); if (!name || !village || !fname) return;
+    let tf = state.families.find(f => f.name.toLowerCase() === fname.toLowerCase() && f.village.toLowerCase() === village.toLowerCase());
+    if (!tf) { tf = { id:"f_"+Date.now(), name:fname, village }; state.families.push(tf); }
+    const sig = photo ? await imgSig(photo) : "", driveId = (photo && driveToken && (!ex || photo !== ex.photo)) ? await driveUpload(photo, "face_" + Date.now() + ".jpg") : (ex ? ex.driveId : "");
+    if (ex) Object.assign(ex, { name, famId:tf.id, phone, photo, sig, driveId });
+    else state.members.push({ id:"m_"+Date.now(), famId:tf.id, name, phone, photo, sig, driveId });
+    save(); closeModal(); render();
+  } }, t("saveMem"))]));
+  showModal(nodes);
+}
+function openScan() {
+  const vid = el("video", { id:"vid", autoplay:"true", playsinline:"true", muted:"true" });
+  showModal([el("h3", { style:"margin-top:0;" }, "📷 " + t("scanFace")), vid, el("div", { class:"grid2", style:"margin:10px 0;" }, [
+    el("button", { class:"btn btn-out", onclick:() => { facing = facing==="user"?"environment":"user"; startCam(); } }, "🔄 " + t("flip")),
+    el("button", { class:"btn", onclick:snapFace }, "📸 " + t("snap"))
+  ]), el("input", { type:"file", accept:"image/*", onchange:upScan }), el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel"))]);
+  startCam();
+}
+async function startCam() { stopCam(); try { stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:facing } }); document.getElementById("vid").srcObject = stream; } catch(e){} }
+function stopCam() { if (stream) { stream.getTracks().forEach(x => x.stop()); stream = null; } }
+function snapFace() { const v = document.getElementById("vid"), c = document.createElement("canvas"); c.width = 320; c.height = 320; c.getContext("2d").drawImage(v,0,0,320,320); stopCam(); matchFace(c.toDataURL("image/jpeg",0.8)); }
+async function upScan(e) { if (e.target.files[0]) { stopCam(); matchFace(await compress(e.target.files[0], 320, 0.8)); } }
+async function matchFace(url) {
+  const sig = await imgSig(url), hits = state.members.filter(m => m.sig && simSig(sig, m.sig) > 0.78);
+  if (hits.length >= 2) {
+    const list = [el("h3", { style:"margin-top:0;" }, "⚠️ " + hits.length + " " + t("dupAlert"))];
+    hits.forEach(m => { const f = state.families.find(x => x.id === m.famId); list.push(el("div", { class:"card dash-card", onclick:() => showMatch(m.id) }, [el("div", null, [el("strong", null, m.name), el("div", { class:"dash-sub" }, f.name + " • " + f.village)]), el("span", { class:"debt-txt" }, "₹" + balOf(f.id))])); });
+    list.push(el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel"))); showModal(list);
+  } else if (hits.length === 1) showMatch(hits[0].id);
+  else showModal([el("h3", { style:"margin-top:0;" }, t("noMatch")), el("img", { src:url, class:"thumb", style:"width:90px;height:90px;margin-bottom:12px;" }), el("button", { class:"btn", onclick:() => openMem(null, url) }, "+ " + t("addMem")), el("button", { class:"btn btn-out", style:"margin-top:8px;", onclick:closeModal }, t("cancel"))]);
+}
+function showMatch(mid) {
+  const m = state.members.find(x => x.id === mid), f = state.families.find(x => x.id === m.famId);
+  showModal([el("div", { style:"text-align:center;" }, [m.photo ? el("img", { src:m.photo, class:"thumb", style:"width:84px;height:84px;border-radius:50%;" }) : null, el("h3", null, m.name), el("div", { class:"dash-sub" }, f.name + " • " + f.village), el("div", { class:"debt-txt", style:"font-size:1.3rem;margin:10px 0;" }, "₹" + balOf(f.id).toLocaleString("en-IN"))]),
+    el("div", { style:"display:grid;gap:8px;" }, [el("button", { class:"btn btn-red", onclick:() => openTx(f.id,"debt") }, "+ " + t("addDebt")), el("button", { class:"btn", onclick:() => { closeModal(); navigate("fam",f.id); toggleVoice(); } }, "🎙️"), el("button", { class:"btn btn-out", onclick:() => { closeModal(); navigate("fam",f.id); } }, "📒 " + t("debt"))])]);
+}
+
+function openAddRate() {
+  const nIn = el("input"), pIn = el("input", { type:"number" }), uIn = el("input");
+  showModal([el("h3", { style:"margin-top:0;" }, t("addItem")), el("label", null, t("itemName")), nIn, el("label", null, t("price")), pIn, el("label", null, t("unitOpt")), uIn,
+    el("div", { class:"grid2" }, [el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel")), el("button", { class:"btn", onclick:() => {
+      const n = nIn.value.trim(), p = parseFloat(pIn.value); if (!n || isNaN(p)) return;
+      state.rates.push({ id:"r_"+Date.now(), name:n, price:p, unit:uIn.value.trim() }); save(); closeModal(); render();
+    } }, t("save"))])]);
+}
+function openEditRate(rid) {
+  const r = state.rates.find(x => x.id === rid), pIn = el("input", { type:"number", value:r.price }), uIn = el("input", { value:r.unit||"" });
+  showModal([el("h3", { style:"margin-top:0;" }, t("editPrice") + ": " + r.name), el("label", null, t("price")), pIn, el("label", null, t("unitOpt")), uIn,
+    el("div", { class:"grid2" }, [el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel")), el("button", { class:"btn", onclick:() => {
+      const np = parseFloat(pIn.value); if (isNaN(np)) return;
+      showModal([el("h3", { style:"margin-top:0;" }, "⚠️ " + t("confPrice")), el("p", null, t("confMsg") + " ₹" + r.price + " " + t("to") + " ₹" + np + "?"),
+        el("div", { class:"grid2" }, [el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel")), el("button", { class:"btn btn-grn", onclick:() => {
+          r.price = np; r.unit = uIn.value.trim(); save(); closeModal(); render();
+        } }, t("confirm"))])]);
+    } }, t("save"))])]);
+}
+function openAddOos() {
+  const nIn = el("input"), qIn = el("input");
+  showModal([el("h3", { style:"margin-top:0;" }, t("oos")), el("label", null, t("itemName")), nIn, el("label", null, t("qtyOpt")), qIn,
+    el("div", { class:"grid2" }, [el("button", { class:"btn btn-out", onclick:closeModal }, t("cancel")), el("button", { class:"btn", onclick:() => {
+      const n = nIn.value.trim(); if (!n) return;
+      state.oos.push({ id:"o_"+Date.now(), name:n, qty:qIn.value.trim() }); save(); closeModal(); render();
+    } }, t("save"))])]);
+}
+function delOos(id) { state.oos = state.oos.filter(x => x.id !== id); save(); render(); }
+
+function toggleVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = document.getElementById("aiPillBtn");
+  if (!SR) return skyBanner("Type your Telugu or English command in the search bar and press Enter.");
+  if (rec) { rec.stop(); rec = null; b.classList.remove("listening"); b.textContent = "🎙️"; return; }
+  rec = new SR(); rec.lang = state.settings.lang === "te" ? "te-IN" : "en-IN"; b.classList.add("listening"); b.textContent = "🛑";
+  rec.onresult = e => { const txt = e.results[0][0].transcript; document.getElementById("searchInput").value = txt; runVoiceCmd(txt); };
+  rec.onend = () => { rec = null; b.classList.remove("listening"); b.textContent = "🎙️"; };
+  rec.start();
+}
+function runVoiceCmd(raw) {
+  const txt = raw.trim().toLowerCase(); if (!txt) return;
+  const mm = state.members.find(m => txt.includes(m.name.toLowerCase()));
+  const mf = mm ? state.families.find(f => f.id === mm.famId) : state.families.find(f => txt.includes(f.name.toLowerCase()));
+  const am = txt.match(/(\d+)/), amt = am ? parseFloat(am[1]) : null;
+  if (mf && amt && (txt.includes("debt") || txt.includes("బాకీ") || txt.includes("add") || txt.includes("రాయి"))) {
+    navigate("fam", mf.id);
+    return skyBanner("🎙️ Confirm adding ₹" + amt + " debt to " + mf.name + "?", () => {
+      state.txs.push({ id:"t_"+Date.now(), famId:mf.id, type:"debt", amt, note:"Voice Entry", photo:"", driveId:"", ts:new Date().toISOString() });
+      save(); render(); speak(state.settings.lang==="te" ? mf.name + " ఖాతాలో " + amt + " రూపాయల బాకీ నమోదైంది." : "Added " + amt + " rupees debt to " + mf.name + ".");
+    });
+  }
+  if (mf && amt && (txt.includes("pay") || txt.includes("paid") || txt.includes("జమ") || txt.includes("చెల్లింపు"))) {
+    navigate("fam", mf.id);
+    return skyBanner("🎙️ Confirm ₹" + amt + " payment for " + mf.name + "?", () => {
+      state.txs.push({ id:"t_"+Date.now(), famId:mf.id, type:"pay", amt, note:"Voice Entry", photo:"", driveId:"", ts:new Date().toISOString() });
+      save(); render(); speak(state.settings.lang==="te" ? mf.name + " ఖాతాలో " + amt + " రూపాయలు జమ చేయబడింది." : "Recorded " + amt + " rupees payment for " + mf.name + ".");
+    });
+  }
+  if (mf) { navigate("fam", mf.id); const msg = state.settings.lang==="te" ? mf.name + " మిగిలిన బాకీ " + balOf(mf.id) + " రూపాయలు." : mf.name + " remaining debt is " + balOf(mf.id) + " rupees."; skyBanner("🎙️ " + msg); return speak(msg); }
+  if (txt.includes("rate") || txt.includes("price") || txt.includes("ధర")) return navigate("rates");
+  if (txt.includes("stock") || txt.includes("స్టాక్")) return navigate("oos");
+  if (txt.includes("history") || txt.includes("చరిత్ర")) return navigate("history");
+  if (txt.includes("everyone") || txt.includes("member") || txt.includes("వివరాలు")) return navigate("everyone");
+  if (txt.includes("setting") || txt.includes("సెట్టింగ్")) return navigate("settings");
+  state.q = raw; navigate("debt");
+}
+function skyBanner(msg, okFn) {
+  const b = document.getElementById("skyBar"); b.style.display = "block"; b.innerHTML = "";
+  b.appendChild(el("div", { style:"font-size:.9rem;margin-bottom:8px;" }, msg));
+  b.appendChild(okFn ? el("div", { style:"display:flex;gap:8px;" }, [el("button", { class:"btn btn-grn btn-sm", onclick:() => { b.style.display="none"; okFn(); } }, t("confirm")), el("button", { class:"btn btn-out btn-sm", onclick:() => b.style.display="none" }, t("cancel"))]) : el("button", { class:"btn btn-out btn-sm", onclick:() => b.style.display="none" }, "OK"));
+}
+function speak(txt) { if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(txt); u.lang = state.settings.lang==="te"?"te-IN":"en-IN"; speechSynthesis.speak(u); } }
+
+function connectDrive() {
+  if (!state.settings.clientId || !window.google) return alert("Enter Google OAuth Client ID first.");
+  google.accounts.oauth2.initTokenClient({ client_id:state.settings.clientId, scope:"https://googleapis.com", callback:async r => {
+    if (r.access_token) { driveToken = r.access_token; driveFolder = await getFolder(); await syncDrivePhotos(); render(); }
+  }}).requestAccessToken();
+}
+async function getFolder() {
+  const api = "https://googleapis.com", q = encodeURIComponent("name='Shop_Ledger_Photos' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const d = await (await fetch(api + "?q=" + q, { headers:{ Authorization:"Bearer " + driveToken } })).json();
+  if (d.files && d.files.length) return d.files[0].id;
+  const f = await (await fetch(api, { method:"POST", headers:{ Authorization:"Bearer " + driveToken, "Content-Type":"application/json" }, body:JSON.stringify({ name:"Shop_Ledger_Photos", mimeType:"application/vnd.google-apps.folder" }) })).json();
+  return f.id;
+}
+async function driveUpload(dataUrl, name) {
+  try {
+    const fd = new FormData();
+    fd.append("metadata", new Blob([JSON.stringify({ name, parents:driveFolder?[driveFolder]:[] })], { type:"application/json" }));
+    fd.append("file", await (await fetch(dataUrl)).blob());
+    const r = await (await fetch("https://googleapis.com", { method:"POST", headers:{ Authorization:"Bearer " + driveToken }, body:fd })).json();
+    return r.id || "";
+  } catch (e) { return ""; }
+}
+async function driveFetch(id) {
+  try {
+    const r = await fetch("https://googleapis.com" + id + "?alt=media", { headers:{ Authorization:"Bearer " + driveToken } });
+    if (!r.ok) return "";
+    const b = await r.blob();
+    return await new Promise(res => { const fr = new FileReader(); fr.onloadend = () => res(fr.result); fr.readAsDataURL(b); });
+  } catch (e) { return ""; }
+}
+async function syncDrivePhotos() {
+  let ch = false;
+  for (const x of state.txs.concat(state.members)) { if (!x.photo && x.driveId) { const p = await driveFetch(x.driveId); if (p) { x.photo = p; ch = true; } } }
+  if (ch) save();
+}
+async function driveDelete(id) { try { await fetch("https://googleapis.com" + id, { method:"DELETE", headers:{ Authorization:"Bearer " + driveToken } }); } catch (e) {} }
+
+function exportJson() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type:"application/json" })); a.download = "shop-ledger-" + new Date().toISOString().slice(0,10) + ".json"; a.click(); }
+function importJson(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { Object.assign(state, JSON.parse(r.result)); save(); applyTheme(); render(); } catch(err){ alert("Invalid JSON"); } }; r.readAsText(f); }
+function compress(file, max, q) { return new Promise(res => { const i = new Image(), r = new FileReader(); r.onload = e => i.src = e.target.result; i.onload = () => { const s = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = i.width*s; c.height = i.height*s; c.getContext("2d").drawImage(i,0,0,c.width,c.height); res(c.toDataURL("image/jpeg",q)); }; r.readAsDataURL(file); }); }
+function imgSig(url) { return new Promise(res => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = 16; c.height = 16; const x = c.getContext("2d"); x.drawImage(i,0,0,16,16); const d = x.getImageData(0,0,16,16).data, v = []; for (let j=0; j<d.length; j+=4) v.push((d[j]+d[j+1]+d[j+2])/765); res(JSON.stringify(v)); }; i.src = url; }); }
+function simSig(a, b) { try { const x = JSON.parse(a), y = JSON.parse(b); let df = 0; for (let i=0; i<x.length; i++) df += Math.abs(x[i]-y[i]); return 1 - df/x.length; } catch(e) { return 0; } }
+function showModal(nodes) { const box = document.getElementById("modalBox"); box.innerHTML = ""; nodes.forEach(n => { if (n) box.appendChild(n); }); document.getElementById("modalBg").classList.add("show"); }
+function closeModal() { stopCam(); document.getElementById("modalBg").classList.remove("show"); }
+function viewImg(src) { showModal([el("img", { src, style:"width:100%;border-radius:12px;" }), el("button", { class:"btn btn-out", style:"margin-top:10px;", onclick:closeModal }, t("cancel"))]); }
+
+document.getElementById("backBtn").onclick = () => navigate("home");
+document.getElementById("menuBtn").onclick = () => toggleDrawer(true);
+document.getElementById("drawerBg").onclick = () => toggleDrawer(false);
+document.getElementById("closeDrawerBtn").onclick = () => toggleDrawer(false);
+document.getElementById("navHome").onclick = () => navigate("home");
+document.getElementById("navDebt").onclick = () => navigate("debt");
+document.getElementById("navEveryone").onclick = () => navigate("everyone");
+document.getElementById("navRates").onclick = () => navigate("rates");
+document.getElementById("navOos").onclick = () => navigate("oos");
+document.getElementById("navHistory").onclick = () => navigate("history");
+document.getElementById("navSettings").onclick = () => navigate("settings");
+document.getElementById("searchInput").oninput = e => { state.q = e.target.value; if (state.view === "debt") render(); };
+document.getElementById("searchInput").onkeydown = e => { if (e.key === "Enter") runVoiceCmd(e.target.value); };
+document.getElementById("aiPillBtn").onclick = toggleVoice;
+document.getElementById("modalBg").onclick = e => { if (e.target === document.getElementById("modalBg")) closeModal(); };
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+initDB().then(render);
+</script>
+</body>
+</html>
